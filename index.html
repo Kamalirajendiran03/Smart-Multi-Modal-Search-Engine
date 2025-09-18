@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Modal RAG vs REALM</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .upload-section h3 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-upload {
+            margin-bottom: 16px;
+            padding: 16px;
+            border: 2px dashed #cbd5e0;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .file-upload label {
+            cursor: pointer;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .file-status {
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #38a169;
+        }
+
+        .url-input {
+            margin-bottom: 16px;
+        }
+
+        .url-input input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .url-input input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .process-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .process-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .query-section {
+            margin-bottom: 20px;
+        }
+
+        .source-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .source-btn {
+            padding: 8px 16px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .source-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .query-input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 80px;
+            transition: border-color 0.3s ease;
+        }
+
+        .query-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .ask-btn {
+            margin-top: 12px;
+            padding: 12px 24px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ask-btn:hover {
+            background: #38a169;
+            transform: translateY(-1px);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f7fafc;
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .rag-title {
+            color: #3182ce;
+        }
+
+        .realm-title {
+            color: #805ad5;
+        }
+
+        .result-stats {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .result-answer {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            line-height: 1.6;
+            border-left: 4px solid #e2e8f0;
+        }
+
+        .rag-answer {
+            border-left-color: #3182ce;
+        }
+
+        .realm-answer {
+            border-left-color: #805ad5;
+        }
+
+        .sources {
+            margin-top: 16px;
+        }
+
+        .sources h4 {
+            color: #4a5568;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .source-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .source-pdf {
+            border-left-color: #e53e3e;
+        }
+
+        .source-image {
+            border-left-color: #38a169;
+        }
+
+        .source-text {
+            border-left-color: #3182ce;
+        }
+
+        .source-url {
+            border-left-color: #805ad5;
+        }
+
+        .comparison {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .winner {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .winner.rag {
+            color: #3182ce;
+        }
+
+        .winner.realm {
+            color: #805ad5;
+        }
+
+        .winner.tie {
+            color: #718096;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .source-selector {
+                justify-content: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Multi-Modal RAG vs REALM</h1>
+            <p>Compare traditional RAG with neural REALM-style retrieval across multiple document types</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="card upload-section">
+                <h3>📄 Document Upload</h3>
+                
+                <div class="file-upload" onclick="document.getElementById('pdf-file').click()">
+                    <input type="file" id="pdf-file" accept=".pdf">
+                    <label>📄 Upload PDF Document</label>
+                    <div class="file-status" id="pdf-status"></div>
+                </div>
+
+                <div class="file-upload" onclick="document.getElementById('image-file').click()">
+                    <input type="file" id="image-file" accept="image/*">
+                    <label>🖼️ Upload Image (OCR)</label>
+                    <div class="file-status" id="image-status"></div>
+                </div>
+
+                <div class="file-upload" onclick="document.getElementById('text-file').click()">
+                    <input type="file" id="text-file" accept=".txt">
+                    <label>📝 Upload Text File</label>
+                    <div class="file-status" id="text-status"></div>
+                </div>
+
+                <div class="url-input">
+                    <input type="url" id="url-input" placeholder="🌐 Enter URL to scrape content">
+                </div>
+
+                <button class="process-btn" onclick="processDocuments()">
+                    Process Documents
+                </button>
+            </div>
+
+            <div class="card query-section">
+                <h3>❓ Query Interface</h3>
+                
+                <div class="source-selector">
+                    <button class="source-btn active" data-source="all">All Sources</button>
+                    <button class="source-btn" data-source="pdf">PDF Only</button>
+                    <button class="source-btn" data-source="image">Image Only</button>
+                    <button class="source-btn" data-source="text">Text Only</button>
+                    <button class="source-btn" data-source="url">URL Only</button>
+                </div>
+
+                <textarea 
+                    class="query-input" 
+                    id="query-input" 
+                    placeholder="Enter your question here..."
+                ></textarea>
+
+                <button class="ask-btn" onclick="askQuestion()">
+                    Ask Question
+                </button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing your query with both RAG and REALM systems...</p>
+        </div>
+
+        <div class="results-grid" id="results" style="display: none;">
+            <div class="result-card">
+                <div class="result-header">
+                    <div class="result-title rag-title">RAG System</div>
+                    <div class="result-stats" id="rag-stats"></div>
+                </div>
+                <div class="result-answer rag-answer" id="rag-answer"></div>
+                <div class="sources">
+                    <h4>Retrieved Sources</h4>
+                    <div id="rag-sources"></div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-header">
+                    <div class="result-title realm-title">REALM System</div>
+                    <div class="result-stats" id="realm-stats"></div>
+                </div>
+                <div class="result-answer realm-answer" id="realm-answer"></div>
+                <div class="sources">
+                    <h4>Retrieved Sources</h4>
+                    <div id="realm-sources"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison" id="comparison" style="display: none;">
+            <div class="winner" id="winner-text">🏆 Winner: RAG</div>
+            <p>Based on relevance and information richness</p>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="rag-score">0.85</div>
+                    <div class="stat-label">RAG Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="realm-score">0.78</div>
+                    <div class="stat-label">REALM Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="rag-time">1.2s</div>
+                    <div class="stat-label">RAG Time</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="realm-time">1.5s</div>
+                    <div class="stat-label">REALM Time</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let processedDocuments = {
+            pdf: null,
+            image: null,
+            text: null,
+            url: null
+        };
+        let selectedSource = 'all';
+
+        // File upload handlers
+        document.getElementById('pdf-file').addEventListener('change', function(e) {
+            handleFileUpload(e, 'pdf', 'pdf-status');
+        });
+
+        document.getElementById('image-file').addEventListener('change', function(e) {
+            handleFileUpload(e, 'image', 'image-status');
+        });
+
+        document.getElementById('text-file').addEventListener('change', function(e) {
+            handleFileUpload(e, 'text', 'text-status');
+        });
+
+        // Source selector
+        document.querySelectorAll('.source-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedSource = this.dataset.source;
+            });
+        });
+
+        function handleFileUpload(event, type, statusId) {
+            const file = event.target.files[0];
+            const statusEl = document.getElementById(statusId);
+            
+            if (file) {
+                processedDocuments[type] = file;
+                statusEl.textContent = `✅ ${file.name} selected`;
+                statusEl.style.color = '#38a169';
+            }
+        }
+
+        async function processDocuments() {
+            const btn = document.querySelector('.process-btn');
+            btn.disabled = true;
+            btn.textContent = 'Uploading...';
+
+            try {
+                // First, upload files
+                const formData = new FormData();
+                
+                if (processedDocuments.pdf) {
+                    formData.append('pdf', processedDocuments.pdf);
+                }
+                if (processedDocuments.image) {
+                    formData.append('image', processedDocuments.image);
+                }
+                if (processedDocuments.text) {
+                    formData.append('text', processedDocuments.text);
+                }
+                
+                const urlInput = document.getElementById('url-input').value.trim();
+                if (urlInput) {
+                    formData.append('url', urlInput);
+                }
+
+                const uploadResponse = await fetch('http://localhost:5000/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!uploadResponse.ok) {
+                    throw new Error('Upload failed');
+                }
+
+                btn.textContent = 'Processing Documents...';
+
+                // Then, process the documents
+                const processResponse = await fetch('http://localhost:5000/api/process', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await processResponse.json();
+                
+                if (result.success) {
+                    btn.disabled = false;
+                    btn.textContent = 'Documents Processed ✅';
+                    btn.style.background = '#38a169';
+                    
+                    console.log('Processing result:', result);
+                    alert(`Documents processed successfully!\n\nStats:\n- Total passages: ${result.stats.total_passages}\n- PDF: ${result.stats.pdf_passages}\n- Image: ${result.stats.image_passages}\n- Text: ${result.stats.text_passages}\n- URL: ${result.stats.url_passages}\n\nYou can now ask questions!`);
+                } else {
+                    throw new Error(result.error || 'Processing failed');
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.textContent = 'Process Documents';
+                btn.style.background = '';
+                alert('Error: ' + error.message + '\n\nMake sure the Flask backend is running on localhost:5000');
+            }
+        }
+
+        async function askQuestion() {
+            const query = document.getElementById('query-input').value.trim();
+            if (!query) {
+                alert('Please enter a question');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('comparison').style.display = 'none';
+
+            try {
+                const response = await fetch('http://localhost:5000/api/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question: query,
+                        source: selectedSource,
+                        top_k: 4
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayResults(result);
+                } else {
+                    throw new Error(result.error || 'Query failed');
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').style.display = 'none';
+                alert('Error: ' + error.message + '\n\nMake sure the Flask backend is running and documents are processed.');
+            }
+        }
+
+        function generateMockResults(query) {
+            // Mock results - in real implementation, this would call your Python backend
+            const ragAnswer = `Based on the ${selectedSource === 'all' ? 'available documents' : selectedSource + ' document'}, ${query.toLowerCase().includes('software') ? 'software development requires proficiency in programming languages, problem-solving skills, and understanding of software architecture.' : 'I can provide information based on the processed documents. The answer depends on the specific content in your uploaded files.'}`;
+
+            const realmAnswer = `Using neural retrieval from ${selectedSource === 'all' ? 'all sources' : selectedSource}, ${query.toLowerCase().includes('software') ? 'software engineering involves systematic application of engineering principles to software development, including design patterns and best practices.' : 'The neural approach suggests relevant information from the document corpus that best matches your query context.'}`;
+
+            const ragScore = 0.75 + Math.random() * 0.2;
+            const realmScore = 0.70 + Math.random() * 0.25;
+            const ragTime = 1.0 + Math.random() * 0.8;
+            const realmTime = 1.2 + Math.random() * 1.0;
+
+            return {
+                rag: {
+                    answer: ragAnswer,
+                    score: ragScore,
+                    time: ragTime,
+                    sources: [
+                        { type: 'pdf', text: 'Software development lifecycle involves planning, analysis, design...', score: 0.89 },
+                        { type: 'text', text: 'Programming best practices include code review, testing...', score: 0.82 }
+                    ]
+                },
+                realm: {
+                    answer: realmAnswer,
+                    score: realmScore,
+                    time: realmTime,
+                    sources: [
+                        { type: 'pdf', text: 'Engineering principles apply to software development...', score: 0.91 },
+                        { type: 'url', text: 'Web development frameworks provide structured approaches...', score: 0.85 }
+                    ]
+                }
+            };
+        }
+
+        function displayResults(apiResult) {
+            // Hide loading
+            document.getElementById('loading').style.display = 'none';
+            
+            // Show results
+            document.getElementById('results').style.display = 'grid';
+            document.getElementById('comparison').style.display = 'block';
+
+            // Display RAG results
+            document.getElementById('rag-answer').textContent = apiResult.rag.answer;
+            document.getElementById('rag-stats').textContent = `Score: ${apiResult.rag.score.toFixed(3)} | Time: ${apiResult.rag.time.toFixed(2)}s`;
+            
+            const ragSourcesEl = document.getElementById('rag-sources');
+            ragSourcesEl.innerHTML = apiResult.rag.sources.map(source => 
+                `<div class="source-item source-${source.type}">
+                    [${source.type.toUpperCase()}] ${source.text} (Score: ${source.score.toFixed(3)})
+                </div>`
+            ).join('');
+
+            // Display REALM results
+            document.getElementById('realm-answer').textContent = apiResult.realm.answer;
+            document.getElementById('realm-stats').textContent = `Score: ${apiResult.realm.score.toFixed(3)} | Time: ${apiResult.realm.time.toFixed(2)}s`;
+            
+            const realmSourcesEl = document.getElementById('realm-sources');
+            realmSourcesEl.innerHTML = apiResult.realm.sources.map(source => 
+                `<div class="source-item source-${source.type}">
+                    [${source.type.toUpperCase()}] ${source.text} (Score: ${source.score.toFixed(3)})
+                </div>`
+            ).join('');
+
+            // Display comparison
+            const winnerEl = document.getElementById('winner-text');
+            const comparison = apiResult.comparison;
+            
+            if (comparison.winner === 'RAG') {
+                winnerEl.textContent = '🏆 Winner: RAG';
+                winnerEl.className = 'winner rag';
+            } else if (comparison.winner === 'REALM') {
+                winnerEl.textContent = '🚀 Winner: REALM';
+                winnerEl.className = 'winner realm';
+            } else {
+                winnerEl.textContent = '⚖️ Result: Tie';
+                winnerEl.className = 'winner tie';
+            }
+
+            document.getElementById('rag-score').textContent = comparison.rag_score.toFixed(3);
+            document.getElementById('realm-score').textContent = comparison.realm_score.toFixed(3);
+            document.getElementById('rag-time').textContent = comparison.rag_time.toFixed(2) + 's';
+            document.getElementById('realm-time').textContent = comparison.realm_time.toFixed(2) + 's';
+        }
+
+        // Enable Enter key to ask question
+        document.getElementById('query-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                askQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
